@@ -353,6 +353,7 @@ class Paths:
     ton_bin: Path = Path('/usr/bin/ton/')
     mtc_src: Path = Path('/usr/src/mytonctrl/')
     src_dir: Path = Path('/usr/src/')
+    global_config: Path | None = None
 
     @classmethod
     def from_dict(cls, data: dict[str, str]) -> Paths:
@@ -369,7 +370,7 @@ class Paths:
 
     @property
     def global_config_path(self) -> Path:
-        return self.ton_bin / "global.config.json"
+        return self.global_config or self.ton_bin / "global.config.json"
 
     @property
     def local_config_path(self) -> Path:
