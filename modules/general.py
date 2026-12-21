@@ -47,6 +47,7 @@ from mytonctrl.utils import (
     ts_diff_to_human,
     get_service_status,
     get_service_uptime,
+    require_systemctl,
 )
 from mytoncore.models import Config15, Config17
 from modules import MODES, get_mode_settings
@@ -815,6 +816,7 @@ class GeneralModule(MtcModule):
         *,
         branch: Annotated[Optional[str], Arg(help="branch, tag or commit to update to")] = None,
     ) -> None:
+        require_systemctl()
         paths = self.ton.get_paths()
         author, repo, branch, _ = check_git(
             parse_git_target(target, target_branch, branch=branch),
@@ -856,6 +858,7 @@ class GeneralModule(MtcModule):
         branch: Annotated[Optional[str], Arg(help="branch, tag or commit to build")] = None,
         url: Annotated[Optional[str], Arg(help="git url of a TON fork, optionally with #ref")] = None,
     ) -> None:
+        require_systemctl()
         paths = self.ton.get_paths()
         author, repo, branch, git_url = check_git(
             parse_git_target(target, target_branch, branch=branch, url=url),

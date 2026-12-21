@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import sys
 import logging
+import shutil
 from contextlib import redirect_stdout, redirect_stderr
 import os
 import pytest
@@ -27,6 +28,24 @@ def _isolate_logging():
     for handler in list(root.handlers):
         root.removeHandler(handler)
         handler.close()
+
+
+def _patch_systemctl(monkeypatch, path: str | None):
+    which = shutil.which
+    monkeypatch.setattr(
+        shutil, "which", lambda cmd, *args, **kwargs: path if cmd == "systemctl" else which(cmd, *args, **kwargs)
+    )
+
+
+@pytest.fixture(autouse=True)
+def _systemctl(monkeypatch):
+    '''Tests run as on a systemd host, whatever machine they are started on.'''
+    _patch_systemctl(monkeypatch, "/usr/bin/systemctl")
+
+
+@pytest.fixture()
+def no_systemctl(_systemctl, monkeypatch):
+    _patch_systemctl(monkeypatch, None)
 
 
 class TestLocal(MyPyClass):

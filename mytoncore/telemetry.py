@@ -15,6 +15,7 @@ from mytoncore.utils import parse_db_stats
 from mytoninstaller.node_args import get_node_args
 from mypylib.mypylib import MyPyClass, parse
 from mytonctrl.git import fix_git_config, get_git_hash
+from mytonctrl.utils import has_systemctl
 
 
 def build_overlay_telemetry_payload(ton: MyTonCore) -> dict[str, Any]:
@@ -39,7 +40,7 @@ def build_telemetry_payload(local: MyPyClass, ton: MyTonCore):
         "uname": get_uname(),
         "vprocess": get_validator_process_info(),
         "dbStats": local.try_function(get_db_stats, args=[paths.ton_db]),
-        "nodeArgs": local.try_function(get_node_args),
+        "nodeArgs": local.try_function(get_node_args) if has_systemctl() else None,
         "modes": local.try_function(ton.get_modes),
         "cpuInfo": {
             "cpuName": local.try_function(get_cpu_name),
@@ -51,10 +52,13 @@ def build_telemetry_payload(local: MyPyClass, ton: MyTonCore):
     }
 
     mtc_path = paths.mtc_src
-    local.try_function(fix_git_config, args=[mtc_path])
+    mtc_hash = None
+    if mtc_path.exists():
+        local.try_function(fix_git_config, args=[mtc_path])
+        mtc_hash = get_git_hash(mtc_path)
 
     data["gitHashes"] = {
-        "mytonctrl": get_git_hash(mtc_path),
+        "mytonctrl": mtc_hash,
         "validator": get_bin_git_hash(paths.ton_bin / "validator-engine" / "validator-engine"),
     }
     data["stake"] = local.db.get("stake")
@@ -113,6 +117,8 @@ def get_load_avg() -> list[float]:
 
 
 def get_service_pid(name: str) -> int | None:
+    if not has_systemctl():
+        return None
     property = "MainPID"
     args = ["systemctl", "show", name, "--property=" + property]
     process = subprocess.run(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=3)

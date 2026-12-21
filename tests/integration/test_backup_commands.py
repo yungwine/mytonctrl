@@ -313,3 +313,14 @@ def test_create_collators_list_unreadable(ton, monkeypatch, tmp_path):
     monkeypatch.setattr(ValidatorModule, "get_collators_list", raise_)
     module.create_collators_list(str(tmp_path))
     assert not (tmp_path / "collators-list.json").exists()
+
+
+def test_restore_backup_refuses_without_systemctl(no_systemctl, cli, monkeypatch):
+    calls = []
+    monkeypatch.setattr('builtins.input', lambda *_: calls.append("input") or "y")
+    monkeypatch.setattr(BackupModule, "create_backup", lambda *args, **kwargs: calls.append("create_backup"))
+    monkeypatch.setattr(backups_module, "run_as_root", lambda args: calls.append(args) or 0)
+
+    output = cli.execute("restore_backup backup.tar.gz", no_color=True)
+    assert "Error: systemctl not found, this command works only on a systemd host" in output
+    assert calls == []

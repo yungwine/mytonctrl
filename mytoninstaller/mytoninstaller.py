@@ -15,7 +15,7 @@ from mytoncore.models import BlockHead, Paths
 from mytoncore.mytoncore import MyTonCore
 from mytoncore.utils import get_package_resource_path
 from mypyconsole.command_parser import Annotated, Arg
-from mytonctrl.utils import get_current_user
+from mytonctrl.utils import get_current_user, has_systemctl, require_systemctl
 
 from mytoninstaller.config import get_ls_proxy_config, get_own_ip
 from mytoninstaller.node_args import get_node_args, set_node_argument
@@ -90,6 +90,8 @@ class InstallerCtrl:
 			status = '{green}enabled{endc}' if item[1] else '{red}disabled{endc}'
 			color_print(f"{item[0]}: {status}")
 
+		if not has_systemctl():
+			return
 		node_args = get_node_args()
 		color_print("{cyan}===[ Node arguments ]==={endc}")
 		for key, value in node_args.items():
@@ -107,6 +109,7 @@ class InstallerCtrl:
 		set_node_argument(args)
 
 	def enable(self, mode_name: Literal["DS", "THA", "LSP", "TS"]) -> None:
+		require_systemctl()
 		if mode_name == "DS":
 			with get_package_resource_path('mytoninstaller.scripts', 'dht_server.py') as script_path:
 				run_as_root([sys.executable, str(script_path), self._validator_user, str(self._paths.ton_bin), str(self._paths.global_config_path)])

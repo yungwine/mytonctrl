@@ -98,6 +98,17 @@ def test_update(cli, monkeypatch, mocker):
     assert not seen
 
 
+@pytest.mark.parametrize("command", ["update", "upgrade"])
+def test_update_and_upgrade_refuse_without_systemctl(no_systemctl, cli, monkeypatch, command):
+    calls = []
+    monkeypatch.setattr(general_module, "check_git", lambda *args: calls.append(args))
+    monkeypatch.setattr(general_module, "run_as_root", lambda args: calls.append(args))
+
+    output = cli.execute(command, no_color=True)
+    assert "Error: systemctl not found, this command works only on a systemd host" in output
+    assert calls == []
+
+
 def test_upgrade(cli, monkeypatch):
     seen = {}
 
@@ -400,6 +411,17 @@ def test_status(cli, monkeypatch, mocker: MockerFixture):
     assert 'Local validator database size: 123456 Gb, 123456%' in output
     assert 'Version mytonctrl: abcd (master)' in output
     assert 'Version validator: abcd (master)' in output
+
+    # no service information, as on a host without systemctl
+    monkeypatch.setattr(general_module, 'get_service_status', lambda *_: False)
+    monkeypatch.setattr(general_module, 'get_service_uptime', lambda *_: None)
+    output = cli.execute("status", no_color=True)
+    assert 'Error' not in output
+    assert 'Mytoncore status' not in output
+    assert 'Local validator status' not in output
+    assert 'Local validator out of sync: 30' in output
+    monkeypatch.setattr(general_module, 'get_service_status', lambda *_: True)
+    monkeypatch.setattr(general_module, 'get_service_uptime', lambda *_: 1000)
 
     # all status
     status_mocker.out_of_sync = 10

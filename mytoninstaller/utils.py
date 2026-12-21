@@ -12,6 +12,7 @@ import typing
 import requests
 
 from mypylib import MyPyClass
+from mytonctrl.utils import has_systemctl
 
 
 def start_service(local, service_name:str, sleep:int=1):
@@ -74,6 +75,8 @@ def is_testnet(global_config_path: str):
 
 
 def get_ton_storage_port(local: MyPyClass) -> typing.Optional[int]:
+	if not has_systemctl():
+		return None
 	p = subprocess.run(["systemctl", "cat", "ton_storage.service"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
 					   timeout=3)
 	if p.returncode != 0:

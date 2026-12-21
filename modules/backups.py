@@ -9,7 +9,7 @@ from modules.module import MtcModule
 from mypyconsole.command_parser import Annotated, Arg
 from mypylib.mypylib import color_print, ip2int, run_as_root, parse
 from mytoncore.utils import get_package_resource_path
-from mytonctrl.utils import get_current_user
+from mytonctrl.utils import get_current_user, require_systemctl
 from mytoninstaller.config import get_own_ip
 from mytoninstaller.settings import update_client_path_settings
 
@@ -96,6 +96,7 @@ class BackupModule(MtcModule):
         skip_create_backup: Annotated[bool, Arg("-s", help="skip creation of backup")] = False,
         user: Annotated[Optional[str], Arg("-u", help="owner of the restored files (default: current user)")] = None,
     ) -> None:
+        require_systemctl()
         if not yes:
             res = input(
                 'This action will overwrite existing configuration with contents of backup archive, please make sure that donor node is not in operation prior to this action. Proceed [y/n]')

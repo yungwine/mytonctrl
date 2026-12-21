@@ -344,3 +344,30 @@ def test_ton_storage_list(installer_cli, monkeypatch, mocker: MockerFixture):
     assert installer_cli.status == 2
     assert "ton_storage_list: error: argument api_port: invalid int value: 'abc'" in output
     get_mock.assert_not_called()
+
+
+def test_status_without_systemctl_skips_node_arguments(no_systemctl, installer_cli):
+    output = installer_cli.execute("status")
+    assert installer_cli.status == 0
+    assert "Mytoncore status: disabled" in output
+    assert "Node arguments" not in output
+
+
+@pytest.mark.parametrize(
+    "command", ["enable DS", "enable THA", "enable LSP", "enable TS", "set_node_argument --threads 4"]
+)
+def test_systemd_commands_refuse_without_systemctl(
+    no_systemctl, installer_cli, root_calls, node_arg_calls, command
+):
+    output = installer_cli.execute(command)
+    assert installer_cli.status == 1
+    assert "Error: systemctl not found, this command works only on a systemd host" in output
+    assert root_calls == []
+    assert node_arg_calls == []
+    assert not installer_cli.paths.local_config_path.exists()
+
+
+def test_ton_storage_list_without_systemctl_asks_for_a_port(no_systemctl, installer_cli):
+    output = installer_cli.execute("ton_storage_list")
+    assert installer_cli.status == 1
+    assert "Failed to get Ton Storage API port and port was not provided" in output

@@ -5,6 +5,7 @@ import sys
 from mypylib.mypylib import run_as_root
 
 from mytoncore.utils import get_package_resource_path
+from mytonctrl.utils import require_systemctl
 
 from mypylib import color_print
 
@@ -40,6 +41,7 @@ def get_node_args(start_command: str | None = None):
     return result
 
 def set_node_argument(args: list[str]) -> None:
+    require_systemctl()
     if len(args) < 1:
         raise Exception(f"Bad args: {args}")
 

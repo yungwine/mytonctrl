@@ -170,19 +170,34 @@ def get_os_version() -> typing.Tuple[typing.Optional[str], typing.Optional[str]]
     return distro, version
 
 
+def has_systemctl() -> bool:
+    return shutil.which("systemctl") is not None
+
+
+def require_systemctl() -> None:
+    if not has_systemctl():
+        raise Exception(
+            "systemctl not found, this command works only on a systemd host"
+        )
+
+
 def get_service_status(name: str) -> bool:
     status = False
     psys = platform.system()
     if psys == "OpenBSD":
         result = os.system(f"rcctl check {name}")
-    else:
+    elif has_systemctl():
         result = os.system(f"systemctl is-active --quiet {name}")
+    else:
+        return False
     if result == 0:
         status = True
     return status
 
 
 def get_service_uptime(name: str) -> int | None:
+    if not has_systemctl():
+        return None
     property = "ExecMainStartTimestampMonotonic"
     args = ["systemctl", "show", name, "--property=" + property]
     process = subprocess.run(
