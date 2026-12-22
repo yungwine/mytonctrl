@@ -26,9 +26,7 @@ def test_new_single_pool(cli, ton, monkeypatch, mocker: MockerFixture):
     assert f"new_single_pool: error: argument owner_address: {BAD_ADDR}" in output
 
     # happy path
-    download_contract_mock = mocker.Mock()
     get_validator_wallet_mock = mocker.Mock()
-    monkeypatch.setattr(MyTonCore, "DownloadContract", download_contract_mock)
     monkeypatch.setattr(MyTonCore, "GetValidatorWallet", get_validator_wallet_mock)
 
     def fake_fift_run(args):
@@ -49,7 +47,6 @@ def test_new_single_pool(cli, ton, monkeypatch, mocker: MockerFixture):
     output = cli.execute(f"new_single_pool {pool_name} {owner_address}", no_color=True)
 
     assert "new_single_pool - OK" in output
-    download_contract_mock.assert_called_once()
     get_validator_wallet_mock.assert_called_once()
     assert os.path.isfile(addr_file)
 

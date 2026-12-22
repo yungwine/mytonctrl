@@ -4,17 +4,19 @@ These pin the behaviour of the console handlers: which MyTonCore calls each
 command makes, with which arguments, and what it prints.
 """
 import json
-import os
+from pathlib import Path
 
 import pytest
 from pytest_mock import MockerFixture
 
 import modules.controller as controller_module
+import mytoncore
 from mytoncore.models import Account, Config15, Wallet
 from mytoncore.mytoncore import MyTonCore
 from mytoncore.utils import raw_addr_to_b64
 
 
+FIFT_SCRIPTS = Path(mytoncore.__file__).parent / "contracts/jetton_pool/fift-scripts"
 CONTROLLER_0 = raw_addr_to_b64("-1:" + "a0" * 32)
 CONTROLLER_1 = raw_addr_to_b64("-1:" + "a1" * 32)
 CONTROLLER_2 = raw_addr_to_b64("-1:" + "a2" * 32)
@@ -53,7 +55,7 @@ def validator_wallet(ton, monkeypatch, mocker: MockerFixture) -> Wallet:
 
 @pytest.fixture()
 def sign_boc_mock(monkeypatch, mocker: MockerFixture):
-    mock = mocker.Mock(side_effect=lambda wallet, boc_path, dest, coins: boc_path + ".signed")
+    mock = mocker.Mock(side_effect=lambda wallet, boc_path, dest, coins: f"{boc_path}.signed")
     monkeypatch.setattr(MyTonCore, "SignBocWithWallet", mock)
     return mock
 
@@ -88,38 +90,32 @@ def test_create_controllers(cli, ton, monkeypatch, mocker: MockerFixture,
                             validator_wallet, sign_boc_mock, send_file_mock):
     ton.local.db["liquid_pool_addr"] = LIQUID_POOL
     get_controllers_mock = mocker.Mock(return_value=[CONTROLLER_0, CONTROLLER_1])
-    download_contract_mock = mocker.Mock()
     time_mock = mocker.Mock()
     monkeypatch.setattr(MyTonCore, "GetControllers", get_controllers_mock)
-    monkeypatch.setattr(MyTonCore, "DownloadContract", download_contract_mock)
     monkeypatch.setattr(controller_module, "time", time_mock)
-    scripts = ton.contractsDir + "jetton_pool/fift-scripts/"
 
-    # new controller set: download the contracts, deploy both controllers
+    # new controller set: deploy both controllers
     output = cli.execute("create_controllers", no_color=True)
     assert "CreateControllers - OK" in output
     get_controllers_mock.assert_called_once_with()
-    download_contract_mock.assert_called_once_with("https://github.com/igroman787/jetton_pool")
     assert sign_boc_mock.call_args_list == [
-        mocker.call(validator_wallet, scripts + "deploy_controller0.boc", LIQUID_POOL, 1),
-        mocker.call(validator_wallet, scripts + "deploy_controller1.boc", LIQUID_POOL, 1),
+        mocker.call(validator_wallet, FIFT_SCRIPTS / "deploy_controller0.boc", LIQUID_POOL, 1),
+        mocker.call(validator_wallet, FIFT_SCRIPTS / "deploy_controller1.boc", LIQUID_POOL, 1),
     ]
     assert send_file_mock.call_args_list == [
-        mocker.call(scripts + "deploy_controller0.boc.signed", validator_wallet),
-        mocker.call(scripts + "deploy_controller1.boc.signed", validator_wallet),
+        mocker.call(f"{FIFT_SCRIPTS}/deploy_controller0.boc.signed", validator_wallet),
+        mocker.call(f"{FIFT_SCRIPTS}/deploy_controller1.boc.signed", validator_wallet),
     ]
     time_mock.sleep.assert_called_once_with(10)
     assert ton.local.db["old_controllers"] == []
     assert ton.local.db["using_controllers"] == [CONTROLLER_0, CONTROLLER_1]
 
-    # update_controllers is the same handler; contracts already present -> no download
-    os.makedirs(ton.contractsDir + "jetton_pool/")
+    # update_controllers is the same handler
     get_controllers_mock.return_value = [CONTROLLER_2, CONTROLLER_3]
-    for mock in (download_contract_mock, sign_boc_mock, send_file_mock):
+    for mock in (sign_boc_mock, send_file_mock):
         mock.reset_mock()
     output = cli.execute("update_controllers", no_color=True)
     assert "CreateControllers - OK" in output
-    download_contract_mock.assert_not_called()
     assert sign_boc_mock.call_count == 2
     assert send_file_mock.call_count == 2
     assert ton.local.db["old_controllers"] == [CONTROLLER_0, CONTROLLER_1]
@@ -266,7 +262,7 @@ def test_get_controller_data(cli, ton, monkeypatch, mocker: MockerFixture):
 
 
 def test_deposit_to_controller(cli, ton, validator_wallet, sign_boc_mock, send_file_mock):
-    top_up_boc = ton.contractsDir + "jetton_pool/fift-scripts/top-up.boc"
+    top_up_boc = FIFT_SCRIPTS / "top-up.boc"
 
     # Bad args
     output = cli.execute("deposit_to_controller", no_color=True)
@@ -284,7 +280,7 @@ def test_deposit_to_controller(cli, ton, validator_wallet, sign_boc_mock, send_f
     output = cli.execute(f"deposit_to_controller {CONTROLLER_0} 100", no_color=True)
     sign_boc_mock.assert_called_once_with(validator_wallet, top_up_boc, CONTROLLER_0, 100.0)
     assert type(sign_boc_mock.call_args[0][3]) is float
-    send_file_mock.assert_called_once_with(top_up_boc + ".signed", validator_wallet)
+    send_file_mock.assert_called_once_with(f"{top_up_boc}.signed", validator_wallet)
     assert output.strip() == ""  # no confirmation line is printed
 
     # fractional amount
@@ -292,7 +288,7 @@ def test_deposit_to_controller(cli, ton, validator_wallet, sign_boc_mock, send_f
     send_file_mock.reset_mock()
     cli.execute(f"deposit_to_controller {CONTROLLER_1} 12.5", no_color=True)
     sign_boc_mock.assert_called_once_with(validator_wallet, top_up_boc, CONTROLLER_1, 12.5)
-    send_file_mock.assert_called_once_with(top_up_boc + ".signed", validator_wallet)
+    send_file_mock.assert_called_once_with(f"{top_up_boc}.signed", validator_wallet)
 
     sign_boc_mock.reset_mock()
     send_file_mock.reset_mock()
@@ -342,7 +338,7 @@ def test_withdraw_from_controller_idle(cli, ton, monkeypatch, mocker: MockerFixt
     monkeypatch.setattr(MyTonCore, "GetControllerData", get_controller_data_mock)
     monkeypatch.setattr(MyTonCore, "GetAccount", get_account_mock)
     monkeypatch.setattr(ton.fift, "run", fift_run_mock)
-    script = ton.contractsDir + "jetton_pool/fift-scripts/withdraw-controller.fif"
+    script = FIFT_SCRIPTS / "withdraw-controller.fif"
     request_boc = ton.tempDir + "wallet_001_withdraw_request.boc"
 
     # with amount: the float goes to fift

@@ -443,28 +443,6 @@ def test_run_elections_runs_pool_cron_for_any_pool_family(ton: MyTonCore, monkey
     assert calls == ["pools"]
 
 
-def test_import_pool_downloads_v1_scripts_only_for_v1_modes(ton: MyTonCore, monkeypatch, tmp_path):
-    # v2 pools run on vendored package resources; importing one must not force a git clone
-    # of the v1 nominator-pool repo (it can hang/crash on firewalled hosts). The clone is
-    # only for the v1-family modes that actually consume those fift scripts.
-    from modules.pool import PoolModule
-    module = PoolModule(ton, ton.local)
-    monkeypatch.setattr(ton, "poolsDir", str(tmp_path) + "/")
-    monkeypatch.setattr(ton, "using_nominator_pool", lambda: False)
-    monkeypatch.setattr(ton, "using_single_nominator", lambda: False)
-    downloads = []
-    monkeypatch.setattr(module, "check_download_pool_contract_scripts",
-                        lambda: downloads.append(1))
-
-    module.do_import_pool("imported_v2", MC_ADDR)
-    assert downloads == []                                     # no clone for a v2-only setup
-    assert (tmp_path / "imported_v2.addr").is_file()           # .addr still written
-
-    monkeypatch.setattr(ton, "using_nominator_pool", lambda: True)
-    module.do_import_pool("imported_v1", MC_ADDR)
-    assert downloads == [1]                                    # v1 mode still gets the scripts
-
-
 def _usage(proxy, rotation_time, rotation_count, held_for=9000):
     return _Obj(proxy_addr=proxy, held_for=held_for, ton_used=10**14,
                 rotation_time=rotation_time, rotation_count=rotation_count)

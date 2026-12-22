@@ -81,12 +81,10 @@ class MyTonCore:
 		self.cache: dict[str, CacheResult] = {}
 
 		self.walletsDir = self.local.my_work_dir + "wallets/"
-		self.contractsDir = self.local.my_work_dir + "contracts/"
 		self.poolsDir = self.local.my_work_dir + "pools/"
 		self.tempDir = self.local.my_temp_dir
 
 		os.makedirs(self.walletsDir, exist_ok=True)
-		os.makedirs(self.contractsDir, exist_ok=True)
 		os.makedirs(self.poolsDir, exist_ok=True)
 
 		self._lite_client: LiteClient | None = None
@@ -1246,9 +1244,9 @@ class MyTonCore:
 	def PoolProcessUpdateValidatorSet(self, poolAddr, wallet):
 		self.local.add_log("start PoolProcessUpdateValidatorSet function", "debug")
 		resultFilePath = self.tempDir + "pool-update-validator-set-query.boc"
-		fiftScript = self.contractsDir + "nominator-pool/func/update-validator-set.fif"
-		args = [fiftScript, resultFilePath]
-		result = self.fift.run(args)
+		with get_package_resource_path('mytoncore', 'contracts/nominator-pool/func/update-validator-set.fif') as fift_script:
+			args = [fift_script, resultFilePath]
+			result = self.fift.run(args)
 		resultFilePath = parse(result, "Saved to file ", '\n')
 		resultFilePath = self.SignBocWithWallet(wallet, resultFilePath, poolAddr, 1.1)
 		self.SendFile(resultFilePath, wallet)
@@ -1264,9 +1262,9 @@ class MyTonCore:
 	def PoolProcessWihtdrawRequests(self):
 		self.local.add_log("start PoolProcessWihtdrawRequests function", "debug")
 		resultFilePath = self.tempDir + "pool-withdraw-requests-query.boc"
-		fiftScript = self.contractsDir + "nominator-pool/func/process-withdraw-requests.fif"
-		args = [fiftScript, resultFilePath]
-		result = self.fift.run(args)
+		with get_package_resource_path('mytoncore', 'contracts/nominator-pool/func/process-withdraw-requests.fif') as fift_script:
+			args = [fift_script, resultFilePath]
+			result = self.fift.run(args)
 		resultFilePath = parse(result, "Saved to file ", '\n')
 		return resultFilePath
 
@@ -2286,26 +2284,13 @@ class MyTonCore:
 			result.append(item.wallet_addr)
 		return result
 
-	def DownloadContract(self, url: str, branch: str | None = None):
-		self.local.add_log("start DownloadContract function", "debug")
-		buff = url.split('/')
-		gitPath = self.contractsDir + buff[-1] + '/'
-
-		args = ["git", "clone", url]
-		subprocess.run(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=self.contractsDir, timeout=30)
-
-		if branch is not None:
-			args = ["git", "checkout", branch]
-			subprocess.run(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=gitPath, timeout=3)
-
-
 	def WithdrawFromPoolProcess(self, poolAddr, amount):
 		self.local.add_log("start WithdrawFromPoolProcess function", "debug")
 		wallet = self.GetValidatorWallet()
 		bocPath = self.local.my_temp_dir + wallet.name + "validator-withdraw-query.boc"
-		fiftScript = self.contractsDir + "nominator-pool/func/validator-withdraw.fif"
-		args = [fiftScript, amount, bocPath]
-		self.fift.run(args)
+		with get_package_resource_path('mytoncore', 'contracts/nominator-pool/func/validator-withdraw.fif') as fift_script:
+			args = [fift_script, amount, bocPath]
+			self.fift.run(args)
 		resultFilePath = self.SignBocWithWallet(wallet, bocPath, poolAddr, 1.35)
 		self.SendFile(resultFilePath, wallet)
 
@@ -2330,9 +2315,9 @@ class MyTonCore:
 	def SignElectionRequestWithPoolWithValidator(self, pool, startWorkTime, adnlAddr, validatorPubkey_b64, validatorSignature, maxFactor, stake):
 		self.local.add_log("start SignElectionRequestWithPoolWithValidator function", "debug")
 		fileName = self.tempDir + str(startWorkTime) + "_validator-query.boc"
-		fiftScript = self.contractsDir + "nominator-pool/func/validator-elect-signed.fif"
-		args = [fiftScript, pool.addrB64, startWorkTime, maxFactor, adnlAddr, validatorPubkey_b64, validatorSignature, fileName, stake]
-		result = self.fift.run(args)
+		with get_package_resource_path('mytoncore', 'contracts/nominator-pool/func/validator-elect-signed.fif') as fift_script:
+			args = [fift_script, pool.addrB64, startWorkTime, maxFactor, adnlAddr, validatorPubkey_b64, validatorSignature, fileName, stake]
+			result = self.fift.run(args)
 		pubkey = parse(result, "validator public key ", '\n')
 		fileName = parse(result, "Saved to file ", '\n')
 		return pubkey, fileName
@@ -2340,9 +2325,9 @@ class MyTonCore:
 	def PoolProcessRecoverStake(self):
 		self.local.add_log("start PoolProcessRecoverStake function", "debug")
 		resultFilePath = self.tempDir + "recover-query.boc"
-		fiftScript = self.contractsDir + "nominator-pool/func/recover-stake.fif"
-		args = [fiftScript, resultFilePath]
-		result = self.fift.run(args)
+		with get_package_resource_path('mytoncore', 'contracts/nominator-pool/func/recover-stake.fif') as fift_script:
+			args = [fift_script, resultFilePath]
+			result = self.fift.run(args)
 		resultFilePath = parse(result, "Saved to file ", '\n')
 		return resultFilePath
 
@@ -2699,10 +2684,10 @@ class MyTonCore:
 			self.local.add_log("CreateLoanRequest warning: Validator stake is too low. Use deposit_to_controller", "warning")
 
 		wallet = self.GetValidatorWallet()
-		fiftScript = self.contractsDir + "jetton_pool/fift-scripts/generate-loan-request.fif"
 		resultFilePath = self.tempDir + self.nodeName + wallet.name + "_loan_request.boc"
-		args = [fiftScript, min_loan, max_loan, max_interest, resultFilePath]
-		self.fift.run(args)
+		with get_package_resource_path('mytoncore', 'contracts/jetton_pool/fift-scripts/generate-loan-request.fif') as fift_script:
+			args = [fift_script, min_loan, max_loan, max_interest, resultFilePath]
+			self.fift.run(args)
 		resultFilePath = self.SignBocWithWallet(wallet, resultFilePath, controllerAddr, 1.01)
 		self.SendFile(resultFilePath, wallet)
 		self.WaitLoan(controllerAddr)
@@ -2744,8 +2729,8 @@ class MyTonCore:
 	def ReturnUnusedLoan(self, controllerAddr):
 		self.local.add_log("start ReturnUnusedLoan function", "debug")
 		wallet = self.GetValidatorWallet()
-		fileName = self.contractsDir + "jetton_pool/fift-scripts/return_unused_loan.boc"
-		resultFilePath = self.SignBocWithWallet(wallet, fileName, controllerAddr, 1.05)
+		with get_package_resource_path('mytoncore', 'contracts/jetton_pool/fift-scripts/return_unused_loan.boc') as boc_path:
+			resultFilePath = self.SignBocWithWallet(wallet, boc_path, controllerAddr, 1.05)
 		self.SendFile(resultFilePath, wallet)
 
 	def WithdrawFromController(self, controllerAddr: str, amount: float | None = None):
@@ -2764,10 +2749,10 @@ class MyTonCore:
 
 		self.local.add_log("start WithdrawFromControllerProcess function", "debug")
 		wallet = self.GetValidatorWallet()
-		fiftScript = self.contractsDir + "jetton_pool/fift-scripts/withdraw-controller.fif"
 		resultFilePath = self.tempDir + self.nodeName + wallet.name + "_withdraw_request.boc"
-		args = [fiftScript, amount, resultFilePath]
-		self.fift.run(args)
+		with get_package_resource_path('mytoncore', 'contracts/jetton_pool/fift-scripts/withdraw-controller.fif') as fift_script:
+			args = [fift_script, amount, resultFilePath]
+			self.fift.run(args)
 		resultFilePath = self.SignBocWithWallet(wallet, resultFilePath, controllerAddr, 1.06)
 		self.SendFile(resultFilePath, wallet)
 
@@ -2793,10 +2778,10 @@ class MyTonCore:
 	def SignElectionRequestWithController(self, controllerAddr, startWorkTime, adnlAddr, validatorPubkey_b64, validatorSignature, maxFactor, stake):
 		self.local.add_log("start SignElectionRequestWithController function", "debug")
 		fileName = self.tempDir + str(startWorkTime) + "_validator-query.boc"
-		fiftScript = self.contractsDir + "jetton_pool/fift-scripts/controller-elect-signed.fif"
-		args = [fiftScript, controllerAddr, startWorkTime, maxFactor, adnlAddr, validatorPubkey_b64, validatorSignature, fileName, stake]
-		self.local.add_log(f"SignElectionRequestWithController args: {args}", "debug")
-		result = self.fift.run(args)
+		with get_package_resource_path('mytoncore', 'contracts/jetton_pool/fift-scripts/controller-elect-signed.fif') as fift_script:
+			args = [fift_script, controllerAddr, startWorkTime, maxFactor, adnlAddr, validatorPubkey_b64, validatorSignature, fileName, stake]
+			self.local.add_log(f"SignElectionRequestWithController args: {args}", "debug")
+			result = self.fift.run(args)
 		self.local.add_log(f"SignElectionRequestWithController result: {result}", "debug")
 		pubkey = parse(result, "validator public key ", '\n')
 		fileName = parse(result, "Saved to file ", '\n')
@@ -2847,16 +2832,16 @@ class MyTonCore:
 
 	def ControllerUpdateValidatorSetProcess(self, controllerAddr, wallet):
 		self.local.add_log("start ControllerUpdateValidatorSetProcess function", "debug")
-		fileName = self.contractsDir + "jetton_pool/fift-scripts/update_validator_hash.boc"
-		resultFilePath = self.SignBocWithWallet(wallet, fileName, controllerAddr, 1.07)
+		with get_package_resource_path('mytoncore', 'contracts/jetton_pool/fift-scripts/update_validator_hash.boc') as boc_path:
+			resultFilePath = self.SignBocWithWallet(wallet, boc_path, controllerAddr, 1.07)
 		self.SendFile(resultFilePath, wallet)
 		self.local.add_log("ControllerUpdateValidatorSetProcess completed")
 
 	def ControllerRecoverStake(self, controllerAddr):
 		wallet = self.GetValidatorWallet()
 		self.local.add_log("start ControllerRecoverStake function", "debug")
-		fileName = self.contractsDir + "jetton_pool/fift-scripts/recover_stake.boc"
-		resultFilePath = self.SignBocWithWallet(wallet, fileName, controllerAddr, 1.04)
+		with get_package_resource_path('mytoncore', 'contracts/jetton_pool/fift-scripts/recover_stake.boc') as boc_path:
+			resultFilePath = self.SignBocWithWallet(wallet, boc_path, controllerAddr, 1.04)
 		self.SendFile(resultFilePath, wallet)
 		self.local.add_log("ControllerRecoverStake completed")
 

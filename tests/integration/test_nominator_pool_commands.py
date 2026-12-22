@@ -33,9 +33,6 @@ def test_new_pool(cli, ton, monkeypatch, mocker: MockerFixture):
     assert "new_pool: error: unrecognized arguments: extra" in output
 
     # happy path
-    download_contract_mock = mocker.Mock()
-    monkeypatch.setattr(MyTonCore, "DownloadContract", download_contract_mock)
-
     get_validator_wallet_mock = mocker.Mock()
     monkeypatch.setattr(MyTonCore, "GetValidatorWallet", get_validator_wallet_mock)
 
@@ -55,7 +52,6 @@ def test_new_pool(cli, ton, monkeypatch, mocker: MockerFixture):
     output = cli.execute(f"new_pool {pool_name} 5.5 10 10000 1000", no_color=True)
 
     assert "NewPool - OK" in output
-    download_contract_mock.assert_called_once()
     get_validator_wallet_mock.assert_called_once()
     assert os.path.isfile(addr_file)
 
@@ -217,7 +213,7 @@ def test_deposit_to_pool(cli, ton, monkeypatch, mocker: MockerFixture):
     get_validator_wallet_mock.assert_called_once()
     fift_run_mock.assert_called_once()
     fift_args = fift_run_mock.call_args[0][0]
-    assert "/contracts/nominator-pool/func/validator-deposit.fif" in fift_args[0]
+    assert str(fift_args[0]).endswith("/contracts/nominator-pool/func/validator-deposit.fif")
     assert pathlib.Path(fift_args[1]).name == 'wallet_namevalidator-deposit-query.boc'
 
     sign_boc_mock.assert_called_once()

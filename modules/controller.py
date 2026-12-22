@@ -1,5 +1,4 @@
 import json
-import os
 import time
 from typing import Optional
 
@@ -8,6 +7,7 @@ from mytonctrl.argtypes import TonAddress
 from mypyconsole.command_parser import Annotated, Arg
 
 from modules.module import MtcModule
+from mytoncore.utils import get_package_resource_path
 
 
 class ControllerModule(MtcModule):
@@ -24,16 +24,12 @@ class ControllerModule(MtcModule):
         self.ton.local.add_log("start CreateControllers function", "debug")
         wallet = self.ton.GetValidatorWallet()
         liquid_pool_addr = self.ton.GetLiquidPoolAddr()
-        contract_path = self.ton.contractsDir + "jetton_pool/"
-        if not os.path.isdir(contract_path):
-            self.ton.DownloadContract("https://github.com/igroman787/jetton_pool")
-
-        file_name0 = contract_path + "fift-scripts/deploy_controller0.boc"
-        file_name1 = contract_path + "fift-scripts/deploy_controller1.boc"
-        result_file_path0 = self.ton.SignBocWithWallet(wallet, file_name0, liquid_pool_addr, 1)
+        with get_package_resource_path('mytoncore', 'contracts/jetton_pool/fift-scripts/deploy_controller0.boc') as boc_path:
+            result_file_path0 = self.ton.SignBocWithWallet(wallet, boc_path, liquid_pool_addr, 1)
         self.ton.SendFile(result_file_path0, wallet)
         time.sleep(10)
-        result_file_path1 = self.ton.SignBocWithWallet(wallet, file_name1, liquid_pool_addr, 1)
+        with get_package_resource_path('mytoncore', 'contracts/jetton_pool/fift-scripts/deploy_controller1.boc') as boc_path:
+            result_file_path1 = self.ton.SignBocWithWallet(wallet, boc_path, liquid_pool_addr, 1)
         self.ton.SendFile(result_file_path1, wallet)
 
         self.ton.local.db["old_controllers"] = old_controllers
@@ -86,8 +82,8 @@ class ControllerModule(MtcModule):
     def do_deposit_to_controller(self, controller_addr, amount):
         self.ton.local.add_log("start DepositToController function", "debug")
         wallet = self.ton.GetValidatorWallet()
-        file_name = self.ton.contractsDir + "jetton_pool/fift-scripts/top-up.boc"
-        result_file_path = self.ton.SignBocWithWallet(wallet, file_name, controller_addr, amount)
+        with get_package_resource_path('mytoncore', 'contracts/jetton_pool/fift-scripts/top-up.boc') as boc_path:
+            result_file_path = self.ton.SignBocWithWallet(wallet, boc_path, controller_addr, amount)
         self.ton.SendFile(result_file_path, wallet)
 
     def deposit_to_controller(

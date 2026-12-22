@@ -37,6 +37,10 @@ setup(
         "mytoncore": [
             "contracts/single-nominator-pool/*",
             "contracts/nominator-pool-v2/*",
+            "contracts/nominator-pool/LICENSE",
+            "contracts/nominator-pool/func/*",
+            "contracts/jetton_pool/LICENSE",
+            "contracts/jetton_pool/fift-scripts/*",
             "complaints/*",
         ],
         "mytonctrl": [

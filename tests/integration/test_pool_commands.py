@@ -85,8 +85,6 @@ def test_import_pool(cli, ton, monkeypatch, mocker: MockerFixture):
     assert not os.path.exists(ton.poolsDir + "abcd.addr")
 
     # happy path
-    download_contract_mock = mocker.Mock()
-    monkeypatch.setattr(MyTonCore, 'DownloadContract', download_contract_mock)
     pool_name = "imported_pool"
     pool_addr = "Ef8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAU"
     pool_path = ton.poolsDir + pool_name
@@ -96,5 +94,4 @@ def test_import_pool(cli, ton, monkeypatch, mocker: MockerFixture):
     output = cli.execute(f"import_pool {pool_name} {pool_addr}", no_color=True)
 
     assert "import_pool - OK" in output
-    download_contract_mock.assert_called_once()
     assert os.path.isfile(addr_file)

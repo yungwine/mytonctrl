@@ -3,6 +3,7 @@ import os
 from mypylib.mypylib import color_print
 from modules.pool import PoolModule
 from mytoncore.models import Pool
+from mytoncore.utils import get_package_resource_path
 from mytonctrl.argtypes import TonAddress
 from mypyconsole.command_parser import Annotated, Arg
 
@@ -25,18 +26,16 @@ class NominatorPoolModule(PoolModule):
         self.ton.local.add_log("start CreatePool function", "debug")
         validator_reward_share = int(validator_reward_share_percent * 100)
 
-        self.check_download_pool_contract_scripts()
-
         file_path = self.ton.poolsDir + pool_name
         if os.path.isfile(file_path + ".addr"):
             self.ton.local.add_log("CreatePool warning: Pool already exists: " + file_path, "warning")
             return
 
-        fift_script = self.ton.contractsDir + "nominator-pool/func/new-pool.fif"
         wallet = self.ton.GetValidatorWallet()
-        args = [fift_script, wallet.addrB64, validator_reward_share, max_nominators_count, min_validator_stake,
-                min_nominator_stake, file_path]
-        result = self.ton.fift.run(args)
+        with get_package_resource_path('mytoncore', 'contracts/nominator-pool/func/new-pool.fif') as fift_script:
+            args = [fift_script, wallet.addrB64, validator_reward_share, max_nominators_count, min_validator_stake,
+                    min_nominator_stake, file_path]
+            result = self.ton.fift.run(args)
         if "Saved pool" not in result:
             raise Exception("CreatePool error: " + result)
 
@@ -83,9 +82,9 @@ class NominatorPoolModule(PoolModule):
     def do_deposit_to_pool(self, pool_addr, amount):
         wallet = self.ton.GetValidatorWallet()
         bocPath = self.ton.local.my_temp_dir + wallet.name + "validator-deposit-query.boc"
-        fiftScript = self.ton.contractsDir + "nominator-pool/func/validator-deposit.fif"
-        args = [fiftScript, bocPath]
-        self.ton.fift.run(args)
+        with get_package_resource_path('mytoncore', 'contracts/nominator-pool/func/validator-deposit.fif') as fift_script:
+            args = [fift_script, bocPath]
+            self.ton.fift.run(args)
         resultFilePath = self.ton.SignBocWithWallet(wallet, bocPath, pool_addr, amount)
         self.ton.SendFile(resultFilePath, wallet)
 
