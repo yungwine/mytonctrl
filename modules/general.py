@@ -47,6 +47,7 @@ from mytonctrl.utils import (
     ts_diff_to_human,
     get_service_status,
     get_service_uptime,
+    has_systemctl,
     require_systemctl,
 )
 from mytoncore.models import Config15, Config17
@@ -946,6 +947,13 @@ class GeneralModule(MtcModule):
         else:
             color_print("reload_global_config - {red}Error{endc}")
 
+    def _node_answers(self) -> bool:
+        try:
+            self.ton.validatorConsole.run("getstats")
+            return True
+        except Exception:
+            return False
+
     def run_benchmark(
         self, *benchmark_args: str, tmp_dir: Optional[str] = None
     ) -> None:
@@ -959,6 +967,11 @@ class GeneralModule(MtcModule):
         if get_service_status("validator"):
             color_print(
                 "{red}Error: validator service is running. Stop it before running benchmark: `sudo systemctl stop validator`{endc}"
+            )
+            return
+        if not has_systemctl() and self._node_answers():
+            color_print(
+                "{red}Error: the node is running. Stop it before running benchmark: `docker compose stop node`{endc}"
             )
             return
 
@@ -1028,14 +1041,16 @@ class GeneralModule(MtcModule):
                     check=True,
                 )
 
+                if paths.ton_bin.exists():
+                    ton_args = ["--build-dir", paths.ton_bin, "--source-dir", src_dir]
+                else:
+                    ton_args = ["--bin-dir", Path(self.ton.fift.app_path).parent]
+
                 cmd = [
                     "uv",
                     "run",
                     "benchmark.py",
-                    "--build-dir",
-                    paths.ton_bin,
-                    "--source-dir",
-                    paths.ton_src,
+                    *ton_args,
                     "--work-dir",
                     str(run_dir / "test" / "integration" / ".network"),
                 ] + list(benchmark_args)

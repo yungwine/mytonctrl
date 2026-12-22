@@ -3,8 +3,21 @@ import subprocess
 import stat
 from pathlib import Path
 from unittest.mock import MagicMock
+
+import pytest
+
 from modules.general import GeneralModule
 from modules import general as general_module
+
+
+@pytest.fixture(autouse=True)
+def ton_bin(ton, monkeypatch, tmp_path) -> Path:
+    """A regular installation: systemd and a TON build tree."""
+    path = tmp_path / "ton_bin"
+    path.mkdir()
+    ton.local.db["paths"] = {"ton_bin": str(path)}
+    monkeypatch.setattr(general_module, "has_systemctl", lambda: True)
+    return path
 
 
 def test_benchmark_uv_not_installed_decline(cli, monkeypatch):
@@ -139,7 +152,7 @@ def test_benchmark_resolves_symlinked_tmp_dir(cli, monkeypatch, tmp_path):
     assert add_args[3].startswith(resolved)
 
 
-def test_benchmark_runs(cli, monkeypatch, tmp_path):
+def test_benchmark_runs(cli, monkeypatch, tmp_path, ton_bin):
     monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/uv" if name == "uv" else None)
     monkeypatch.setattr(shutil, "copytree", lambda src, dst: None)
     copies = []
@@ -217,7 +230,7 @@ def test_benchmark_runs(cli, monkeypatch, tmp_path):
     run_args = calls[3]["args"]
     assert run_args[:3] == ["uv", "run", "benchmark.py"]
     assert "--build-dir" in run_args
-    assert run_args[run_args.index("--build-dir") + 1] == "/usr/bin/ton"
+    assert run_args[run_args.index("--build-dir") + 1] == str(ton_bin)
     assert "--source-dir" in run_args
     assert run_args[run_args.index("--source-dir") + 1] == "/usr/src/ton"
     assert "--work-dir" in run_args
@@ -226,3 +239,51 @@ def test_benchmark_runs(cli, monkeypatch, tmp_path):
     assert "4" in run_args
     assert "--tps" in run_args
     assert "1000" in run_args
+
+
+@pytest.fixture()
+def installed_ton(ton, monkeypatch, tmp_path, ton_bin) -> Path:
+    """TON programs in one directory without a build tree and systemd, e.g. in the docker image."""
+    ton_bin.rmdir()
+    root = tmp_path / "root"
+    for name in ("src/test/tontester/a.py", "src/tl/generate/scheme/ton_api.tl", "src/crypto/block/block.tlb"):
+        (root / name).parent.mkdir(parents=True)
+        (root / name).write_text(name)
+    ton.local.db["paths"]["ton_src"] = str(root / "src")
+    monkeypatch.setattr(ton.fift, "app_path", str(root / "bin/fift"))
+    monkeypatch.setattr(general_module, "has_systemctl", lambda: False)
+    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/uv" if name == "uv" else None)
+    return root
+
+
+def test_benchmark_without_build_tree(cli, ton, monkeypatch, tmp_path, installed_ton):
+    def node_is_down(cmd):
+        raise Exception("console error: timeout")
+
+    monkeypatch.setattr(ton.validatorConsole, "run", node_is_down)
+    benchmark_args = []
+
+    def fake_subprocess_run(args, cwd, **kwargs):
+        if args[:3] == ["uv", "run", "benchmark.py"]:
+            benchmark_args.extend(map(str, args[3:]))
+            assert (cwd / "crypto/block/block.tlb").is_file()
+        return subprocess.CompletedProcess(args, 0)
+
+    monkeypatch.setattr(subprocess, "run", fake_subprocess_run)
+    cli.execute(f"benchmark --tmp-dir {tmp_path / 'runs'} --nodes 4", no_color=True)
+
+    assert benchmark_args[:2] == ["--bin-dir", f"{installed_ton}/bin"]
+    assert "--build-dir" not in benchmark_args
+    assert benchmark_args[-2:] == ["--nodes", "4"]
+    assert list((tmp_path / "runs").iterdir()) == []
+
+
+def test_benchmark_refuses_while_the_node_answers(cli, ton, monkeypatch, installed_ton):
+    commands = []
+    monkeypatch.setattr(ton.validatorConsole, "run", lambda cmd: commands.append(cmd) or "")
+    monkeypatch.setattr(subprocess, "run", lambda args, **kwargs: commands.append(args))
+
+    output = cli.execute("benchmark", no_color=True)
+
+    assert "the node is running. Stop it before running benchmark: `docker compose stop node`" in output
+    assert commands == ["getstats"]

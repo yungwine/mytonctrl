@@ -20,6 +20,7 @@ from pytoniq_core import (
 )
 
 from contract import WalletV1, ton
+from tonlib import TonlibCDLL
 from tontester.install import Install
 from tontester.network import DHTNode, FullNode, Network, StartOptions
 from tontester.zerostate import SimplexConsensusConfig
@@ -98,6 +99,12 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=None,
         help="path to build directory (default: <repo_root>/build)",
+    )
+    parser.add_argument(
+        "--bin-dir",
+        type=Path,
+        default=None,
+        help="path to directory with installed TON programs, used instead of --build-dir",
     )
     parser.add_argument(
         "--source-dir",
@@ -189,16 +196,22 @@ def block_key(b) -> tuple[int, int, int]:
     return b.workchain, b.shard, b.seqno
 
 
+class InstalledTon:
+    def __init__(self, bin_dir: Path):
+        self.validator_engine_exe = bin_dir / "validator-engine"
+        self.dht_server_exe = bin_dir / "dht-server"
+        self.key_helper_exe = bin_dir / "generate-random-id"
+        self.tonlibjson = TonlibCDLL(bin_dir / "libtonlibjson.so")
+
+
 async def setup_network(
-    source_dir: Path,
-    build_dir: Path,
+    install: Install | InstalledTon,
     working_dir: Path,
     shards: int,
     nodes_count: int,
     block_rate: int,
     master_block_rate: int,
 ) -> tuple[Network, list[FullNode], DHTNode]:
-    install = Install(build_dir, source_dir)
     install.tonlibjson.client_set_verbosity_level(3)
     network = Network(install, working_dir)
 
@@ -410,9 +423,13 @@ async def main() -> None:
                 f"estimated {required_gb:.1f} GB required ({GB_PER_MINUTE} GB/min × {shards} shards × {tps / 1000}k TPS × {duration_minutes:.1f} min)"
             )
 
+    if args.bin_dir:
+        install = InstalledTon(args.bin_dir)
+    else:
+        install = Install(build_dir, source_dir)
+
     network, nodes, dht = await setup_network(
-        source_dir,
-        build_dir,
+        install,
         working_dir,
         shards,
         nodes,
