@@ -1,0 +1,101 @@
+# MyTonCtrl in Docker
+
+`compose.yaml` starts two containers:
+
+- `node` - the official [TON image](https://github.com/ton-blockchain/ton/pkgs/container/ton), unchanged
+- `mytonctrl` - MyTonCtrl, which connects to that node on the first start
+
+The setup is new: try it on testnet before using it for a mainnet validator.
+
+## Requirements
+
+- Linux host with Docker Engine and the Docker Compose plugin
+- [hardware for a TON node](https://docs.ton.org/v3/guidelines/nodes/overview)
+- public IPv4 address with UDP ports `VALIDATOR_PORT` and `QUIC_PORT` open
+
+The containers use the host network. Close TCP port `CONSOLE_PORT` in the firewall, and `LITE_PORT` too unless the liteserver should be public.
+
+## Start
+
+```shell
+mkdir mytonctrl && cd mytonctrl
+wget https://raw.githubusercontent.com/ton-blockchain/mytonctrl/master/docker/compose.yaml
+wget -O .env https://raw.githubusercontent.com/ton-blockchain/mytonctrl/master/docker/.env.example
+```
+
+Set `PUBLIC_IP` in `.env`, check the other settings there, and run:
+
+```shell
+docker compose up -d
+```
+
+On the first start MyTonCtrl waits for the node, copies its keys, and creates the wallet `validator_wallet_001` and an ADNL address.
+
+## Use
+
+```shell
+docker compose exec mytonctrl mytonctrl               # open the console
+docker compose exec mytonctrl mytonctrl --cmd status  # run one command
+docker compose logs -f mytonctrl                      # or node
+```
+
+`validator` mode is enabled by default. To run a liteserver only, use `disable_mode validator` and then `enable_mode liteserver` in the console.
+
+## Update
+
+```shell
+docker compose pull
+docker compose up -d
+```
+
+`TON_TAG` and `MYTONCTRL_TAG` in `.env` select the versions.
+
+## Change node settings
+
+Edit the node arguments in `.env` and run `docker compose up -d`. `PUBLIC_IP`, the ports and `TELEMETRY` are used on the first start only.
+
+## Data and backups
+
+Everything is stored in `DATA_DIR` (`./data` by default):
+
+| Path | Content |
+|------|---------|
+| `db` | node database, configuration and keys |
+| `keys` | MyTonCtrl's copy of the keys for the node |
+| `mytoncore` | MyTonCtrl settings and **wallet private keys** |
+
+Archives made by `create_backup` appear in `DATA_DIR`. Copy them to another machine: they contain the wallet keys. If you enable `auto_backup`, also run `set auto_backup_path /var/ton-work/auto_backups`, otherwise these backups are lost with the container.
+
+## Differences from a regular installation
+
+These commands do not work in the container:
+
+| Command | Use instead |
+|---------|-------------|
+| `update`, `upgrade` | `docker compose pull` and `docker compose up -d` |
+| `installer set_node_argument` | `.env` |
+| `reload_global_config` | `docker compose restart node` |
+| `installer clcf` | `installer clcf <path>` |
+| `installer enable` | not available |
+| `restore_backup` | not available |
+
+## Benchmark
+
+Stop the node first, `benchmark` refuses to run next to it:
+
+```shell
+docker compose stop node
+docker compose exec mytonctrl mytonctrl --cmd benchmark
+docker compose start node
+```
+
+It needs about 84 GB of free space in `DATA_DIR` and takes 11 minutes with the default settings. The first run downloads Python and libraries. For a short check use `--cmd "benchmark --duration 60 --shards 1"`.
+
+## Build and test the image
+
+Run from the repository root:
+
+```shell
+docker build -t ghcr.io/ton-blockchain/mytonctrl:smoke -f docker/Dockerfile .
+docker/smoke-test.sh smoke
+```

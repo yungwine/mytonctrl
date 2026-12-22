@@ -1,0 +1,16 @@
+*
+!docker/entrypoint.sh
+!modules
+!mypyconsole
+!mypylib
+!mytoncore
+!mytonctrl
+!mytoninstaller
+!tools
+!setup.py
+!pyproject.toml
+!_build_backend.py
+!MANIFEST.in
+!README.md
+!LICENSE
+**/__pycache__

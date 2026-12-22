@@ -63,6 +63,10 @@ sudo bash install.sh -m liteserver --archive
 
 To view all available installation options use `bash install.sh --help`
 
+### Docker
+
+To run a node and MyTonCtrl with Docker Compose, see [docker/README.md](docker/README.md).
+
 ### Installation configuration
 
 You can also configure some installation parameters using environment variables. For example:

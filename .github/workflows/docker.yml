@@ -1,0 +1,59 @@
+name: Docker image
+
+on:
+  push:
+    branches: [master, dev]
+    tags: ["v*"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build image
+        run: docker build -t ghcr.io/ton-blockchain/mytonctrl:smoke -f docker/Dockerfile .
+
+      - name: Smoke test
+        run: docker/smoke-test.sh smoke
+
+  publish:
+    needs: test
+    if: github.event_name == 'push' && github.repository == 'ton-blockchain/mytonctrl'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Get version
+        run: |
+          echo "VERSION=$(git describe --tags --abbrev=0)" >> "$GITHUB_ENV"
+          echo "COMMIT=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-qemu-action@v4
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ghcr.io/ton-blockchain/mytonctrl:${{ github.ref_name == 'master' && 'latest' || github.ref_name }}
+          build-args: |
+            VERSION=${{ env.VERSION }}
+            COMMIT=${{ env.COMMIT }}

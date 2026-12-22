@@ -1,0 +1,33 @@
+x-common: &common
+  env_file: .env
+  init: true
+  network_mode: host
+  restart: unless-stopped
+  ulimits:
+    nofile: 1048576
+    memlock: -1
+  logging:
+    driver: json-file
+    options:
+      max-size: 50m
+      max-file: "5"
+
+services:
+  node:
+    <<: *common
+    image: ghcr.io/ton-blockchain/ton:${TON_TAG:-latest}
+    environment:
+      PUBLIC_IP: ${PUBLIC_IP:?set PUBLIC_IP in .env}
+      LITESERVER: "true"
+    volumes:
+      - ${DATA_DIR:-./data}/db:/var/ton-work/db
+
+  mytonctrl:
+    <<: *common
+    image: ghcr.io/ton-blockchain/mytonctrl:${MYTONCTRL_TAG:-latest}
+    depends_on:
+      - node
+    volumes:
+      - ${DATA_DIR:-./data}:/var/ton-work
+      - ${DATA_DIR:-./data}/db:/var/ton-work/db:ro
+      - ${DATA_DIR:-./data}/mytoncore:/usr/local/bin/mytoncore
