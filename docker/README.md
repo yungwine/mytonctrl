@@ -11,6 +11,7 @@ The setup is new: try it on testnet before using it for a mainnet validator.
 
 - Linux host with Docker Engine and the Docker Compose plugin
 - [hardware for a TON node](https://docs.ton.org/v3/guidelines/nodes/overview)
+- fast NVMe disk for `DATA_DIR`. The default `./data` is next to `compose.yaml`, which is often on a slower system disk
 - public IPv4 address with UDP ports `VALIDATOR_PORT` and `QUIC_PORT` open
 
 The containers use the host network. Close TCP port `CONSOLE_PORT` in the firewall, and `LITE_PORT` too unless the liteserver should be public.
@@ -65,6 +66,37 @@ Everything is stored in `DATA_DIR` (`./data` by default):
 | `mytoncore` | MyTonCtrl settings and **wallet private keys** |
 
 Archives made by `create_backup` appear in `DATA_DIR`. Copy them to another machine: they contain the wallet keys. If you enable `auto_backup`, also run `set auto_backup_path /var/ton-work/auto_backups`, otherwise these backups are lost with the container.
+
+## Attach to an existing node
+
+The `mytonctrl` container can also manage a node that already runs on the host without Docker, for example one set up by a regular MyTonCtrl installation. Use this `compose.yaml` instead:
+
+```yaml
+services:
+  mytonctrl:
+    image: ghcr.io/ton-blockchain/mytonctrl:latest
+    init: true
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      TELEMETRY: "true"
+    command:
+      - --node-keys-dir=/node-keys
+      - --global-config=/global.config.json
+      - --console-port=<validator console port>
+      - --liteserver-port=<liteserver port>
+    volumes:
+      - ./data:/var/ton-work
+      - ./data/mytoncore:/usr/local/bin/mytoncore
+      - /var/ton-work/db:/var/ton-work/db:ro
+      - /var/ton-work/keys:/node-keys:ro
+      - /usr/bin/ton/global.config.json:/global.config.json:ro
+```
+
+A regular installation keeps both ports in `mytoncore.db`: `validatorConsole.addr` and `liteClient.liteServer.port`.
+
+- Run only one MyTonCtrl per node and stop the old one first: `sudo systemctl disable --now mytoncore`. Two of them delete each other's custom overlays.
+- This does not move a working validator: the container does not take over the old settings, wallets and stakes. It creates its own wallet and adds a new ADNL address to the node.
 
 ## Differences from a regular installation
 

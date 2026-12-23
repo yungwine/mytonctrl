@@ -2,7 +2,7 @@
 set -e
 
 if [ "$TELEMETRY" = "false" ]; then
-    set -- --no-telemetry
+    set -- "$@" --no-telemetry
 fi
 
 python -m mytoninstaller.attach \
