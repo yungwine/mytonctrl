@@ -499,6 +499,11 @@
 		"ru": "Статус локального валидатора: {0}, {1}",
 		"zh_TW": "本地驗證者狀態: {0}, {1}"
 	},
+	"local_status_validator_no_answer": {
+		"en": "Local validator console: {red}no answer, the node is stopped or still starting{endc}",
+		"ru": "Консоль локального валидатора: {red}не отвечает, нода остановлена или ещё запускается{endc}",
+		"zh_TW": "本地驗證者控制台: {red}沒有回應，節點已停止或仍在啟動{endc}"
+	},
 	"local_status_validator_initial_sync": {
 		"en": "Local validator initial sync status: {0}",
 		"ru": "Статус начальной синхронизации локального валидатора: {0}",

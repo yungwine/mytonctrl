@@ -423,6 +423,14 @@ def test_status(cli, monkeypatch, mocker: MockerFixture):
     monkeypatch.setattr(general_module, 'get_service_status', lambda *_: True)
     monkeypatch.setattr(general_module, 'get_service_uptime', lambda *_: 1000)
 
+    # the node does not answer
+    with monkeypatch.context() as m:
+        m.setattr(MyTonCore, "GetValidatorStatus", lambda *_: Dict(is_working=False))
+        m.setattr(MyTonCore, "in_initial_sync", lambda *_: True)
+        output = cli.execute("status", no_color=True)
+    assert 'Local validator console: no answer, the node is stopped or still starting' in output
+    assert 'last known block' not in output
+
     # all status
     status_mocker.out_of_sync = 10
 

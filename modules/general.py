@@ -413,7 +413,9 @@ class GeneralModule(MtcModule):
                 ).format(validator_status_color, validator_uptime_text)
                 print(validator_status_text)
 
-        if validator_status.initial_sync:
+        if validator_status.unixtime is None:
+            color_print(self.local.translate("local_status_validator_no_answer"))
+        elif validator_status.initial_sync:
             validator_initial_sync_text = self.local.translate(
                 "local_status_validator_initial_sync"
             ).format(validator_status["process.initial_sync"])
