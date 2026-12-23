@@ -24,7 +24,11 @@ wget https://raw.githubusercontent.com/ton-blockchain/mytonctrl/master/docker/co
 wget -O .env https://raw.githubusercontent.com/ton-blockchain/mytonctrl/master/docker/.env.example
 ```
 
-Set `PUBLIC_IP` in `.env`, check the other settings there, and run:
+Set `PUBLIC_IP` in `.env` and check the other settings there.
+
+To avoid a sync that takes days, also set `DUMP_URL`. On the first start the node downloads the database and unpacks it on the fly, which takes an hour or more; `docker compose logs -f node` shows the progress. In December 2026 the database takes about 390 GB in mainnet and 640 GB in testnet.
+
+Then run:
 
 ```shell
 docker compose up -d
