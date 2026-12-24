@@ -71,6 +71,29 @@ Everything is stored in `DATA_DIR` (`./data` by default):
 
 Archives made by `create_backup` appear in `DATA_DIR`. Copy them to another machine: they contain the wallet keys. If you enable `auto_backup`, also run `set auto_backup_path /var/ton-work/auto_backups`, otherwise these backups are lost with the container.
 
+## Run the node and MyTonCtrl on different hosts
+
+Both hosts use the same `compose.yaml` and `.env`, except for two settings:
+
+| Setting | Node host | MyTonCtrl host |
+|---------|-----------|----------------|
+| `COMPOSE_PROFILES` | `node` | `mytonctrl` |
+| `NODE_HOST` | not used | address of the node host |
+
+1. Start the node. On the first start it creates its keys in `DATA_DIR/db`.
+2. Copy four files to the same place on the MyTonCtrl host, for example:
+
+   ```shell
+   mkdir -p data/db
+   ssh <node host> 'sudo tar -C <DATA_DIR>/db -c client server.pub liteserver.pub ton-global.config' | sudo tar -C data/db -x
+   ```
+
+3. Start MyTonCtrl.
+
+- `client` is a private key that gives full control over the node, keep it secret.
+- Open TCP ports `CONSOLE_PORT` and `LITE_PORT` of the node host for the MyTonCtrl host only.
+- `status` and telemetry show the CPU, memory, disk and database size of the MyTonCtrl host, not of the node.
+
 ## Attach to an existing node
 
 The `mytonctrl` container can also manage a node that already runs on the host without Docker, for example one set up by a regular MyTonCtrl installation. Use this `compose.yaml` instead:

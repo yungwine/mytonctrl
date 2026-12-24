@@ -80,10 +80,10 @@ def events(monkeypatch) -> list[str]:
     return events
 
 
-def _attach(local: MyPyClass, node: Node, telemetry: bool = True) -> None:
+def _attach(local: MyPyClass, node: Node, telemetry: bool = True, node_host: str = "127.0.0.1") -> None:
     attach_module.attach(
         local, node.keys_dir, Path("/node/ton-global.config"), Path("/lib/fift"), Path("/share/smartcont"),
-        30002, 30003, telemetry,
+        node_host, 30002, 30003, telemetry,
     )
 
 
@@ -120,6 +120,17 @@ def test_attach_to_a_ready_node(fresh_local, paths, node, events):
     assert {path.name: path.read_bytes() for path in paths.ton_keys.iterdir()} == KEYS
     assert events == ["enableVC"]
     assert MyTonCore(fresh_local).get_paths() == Paths(global_config=Path("/node/ton-global.config"))
+
+
+def test_attach_to_a_node_on_another_host(fresh_local, node, events):
+    node.write_keys()
+
+    _attach(fresh_local, node, node_host="node.example")
+
+    db = _saved(fresh_local)
+    assert db["validatorConsole"]["addr"] == "node.example:30002"
+    assert db["liteClient"]["liteServer"]["ip"] == "node.example"
+    assert events == ["enableVC"]
 
 
 @pytest.mark.parametrize("name", ["fift", "lite-client", "validator-engine-console"])
@@ -212,13 +223,13 @@ def test_arguments(monkeypatch, fresh_local):
 
     monkeypatch.setattr("sys.argv", command)
     attach_module._main()
-    monkeypatch.setattr("sys.argv", command + ["--no-telemetry"])
+    monkeypatch.setattr("sys.argv", command + ["--node-host", "10.0.0.1", "--no-telemetry"])
     attach_module._main()
 
     core = ("mytoncore.py", fresh_local)
     assert calls == [
-        (core, Path("/db"), Path("/db/global"), Path("/libs"), Path("/smartcont"), 30002, 30003, True),
-        (core, Path("/db"), Path("/db/global"), Path("/libs"), Path("/smartcont"), 30002, 30003, False),
+        (core, Path("/db"), Path("/db/global"), Path("/libs"), Path("/smartcont"), "127.0.0.1", 30002, 30003, True),
+        (core, Path("/db"), Path("/db/global"), Path("/libs"), Path("/smartcont"), "10.0.0.1", 30002, 30003, False),
     ]
 
 

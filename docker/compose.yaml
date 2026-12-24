@@ -16,6 +16,7 @@ services:
   node:
     <<: *common
     image: ghcr.io/ton-blockchain/ton:${TON_TAG:-latest}
+    profiles: [node]
     environment:
       PUBLIC_IP: ${PUBLIC_IP:?set PUBLIC_IP in .env}
       LITESERVER: "true"
@@ -25,8 +26,7 @@ services:
   mytonctrl:
     <<: *common
     image: ghcr.io/ton-blockchain/mytonctrl:${MYTONCTRL_TAG:-latest}
-    depends_on:
-      - node
+    profiles: [mytonctrl]
     volumes:
       - ${DATA_DIR:-./data}:/var/ton-work
       - ${DATA_DIR:-./data}/db:/var/ton-work/db:ro

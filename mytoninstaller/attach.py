@@ -42,6 +42,7 @@ def attach(
     global_config: Path,
     fift_libs_dir: Path,
     smartcont_dir: Path,
+    node_host: str,
     console_port: int,
     liteserver_port: int,
     telemetry: bool,
@@ -62,13 +63,13 @@ def attach(
     local.db.liteClient = Dict(
         appPath=find_program("lite-client"),
         configPath=str(global_config),
-        liteServer=Dict(ip="127.0.0.1", port=liteserver_port, pubkeyPath=str(keys_dir / "liteserver.pub")),
+        liteServer=Dict(ip=node_host, port=liteserver_port, pubkeyPath=str(keys_dir / "liteserver.pub")),
     )
     local.db.validatorConsole = Dict(
         appPath=find_program("validator-engine-console"),
         privKeyPath=str(keys_dir / "client"),
         pubKeyPath=str(keys_dir / "server.pub"),
-        addr=f"127.0.0.1:{console_port}",
+        addr=f"{node_host}:{console_port}",
     )
     local.db.sendTelemetry = telemetry
     local.db.initialSync = True
@@ -90,6 +91,7 @@ def _parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--global-config", type=Path, required=True, help="global config of the network")
     parser.add_argument("--fift-libs-dir", type=Path, required=True, help="directory with Fift.fif and other fift libraries")
     parser.add_argument("--smartcont-dir", type=Path, required=True, help="directory with wallet-v3.fif and other TON scripts")
+    parser.add_argument("--node-host", default="127.0.0.1", help="address of the node (default: 127.0.0.1)")
     parser.add_argument("--console-port", type=int, required=True, help="validator console port of the node")
     parser.add_argument("--liteserver-port", type=int, required=True, help="liteserver port of the node")
     parser.add_argument("--no-telemetry", action="store_true", help="do not send telemetry")
@@ -105,6 +107,7 @@ def _main() -> None:
         args.global_config,
         args.fift_libs_dir,
         args.smartcont_dir,
+        args.node_host,
         args.console_port,
         args.liteserver_port,
         not args.no_telemetry,

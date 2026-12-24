@@ -10,6 +10,7 @@ python -m mytoninstaller.attach \
     --global-config /var/ton-work/db/ton-global.config \
     --fift-libs-dir /usr/lib/fift \
     --smartcont-dir /usr/share/ton/smartcont \
+    --node-host "${NODE_HOST:-127.0.0.1}" \
     --console-port "${CONSOLE_PORT:-30002}" \
     --liteserver-port "${LITE_PORT:-30003}" \
     "$@"
