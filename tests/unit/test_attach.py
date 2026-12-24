@@ -39,7 +39,7 @@ def fresh_local(tmp_path) -> TestLocal:
     return TestLocal(str(tmp_path / "mytoncore.py"), f"{work_dir}/", f"{temp_dir}/")
 
 
-@pytest.fixture()
+@pytest.fixture(autouse=True)
 def paths(tmp_path, monkeypatch) -> Paths:
     paths = Paths(ton_keys=tmp_path / "ton-work" / "keys")
     monkeypatch.setattr(attach_module, "Paths", lambda: paths)
