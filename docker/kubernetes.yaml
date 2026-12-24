@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ton
+spec:
+  serviceName: ton
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ton
+  template:
+    metadata:
+      labels:
+        app: ton
+    spec:
+      hostNetwork: true
+      enableServiceLinks: false
+      shareProcessNamespace: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: node
+          image: ghcr.io/ton-blockchain/ton:latest
+          env:
+            - name: PUBLIC_IP
+              value: "" # public IPv4 address of the machine, required
+            - name: LITESERVER
+              value: "true"
+            - name: GLOBAL_CONFIG_URL
+              value: https://ton-blockchain.github.io/global.config.json
+          volumeMounts:
+            - name: data
+              mountPath: /var/ton-work/db
+              subPath: db
+        - name: mytonctrl
+          image: ghcr.io/ton-blockchain/mytonctrl:latest
+          volumeMounts:
+            - name: data
+              mountPath: /var/ton-work
+            - name: data
+              mountPath: /var/ton-work/db
+              subPath: db
+              readOnly: true
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Ti

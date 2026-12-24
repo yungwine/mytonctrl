@@ -94,6 +94,23 @@ Both hosts use the same `compose.yaml` and `.env`, except for two settings:
 - Open TCP ports `CONSOLE_PORT` and `LITE_PORT` of the node host for the MyTonCtrl host only.
 - `status` and telemetry show the CPU, memory, disk and database size of the MyTonCtrl host, not of the node.
 
+## Kubernetes
+
+[kubernetes.yaml](kubernetes.yaml) runs the node and MyTonCtrl in one pod. Set `PUBLIC_IP`, the storage and the image versions there, then:
+
+```shell
+kubectl apply -f kubernetes.yaml
+kubectl exec -it ton-0 -c mytonctrl -- mytonctrl
+```
+
+The containers take the same variables as in `.env.example`, for example `DUMP_URL` and `THREADS` for the node.
+
+- Keep `enableServiceLinks: false`. Otherwise a service named `validator`, `quic`, `console` or `lite` sets variables such as `VALIDATOR_PORT` to wrong values.
+- Keep `shareProcessNamespace: true`. Otherwise the node ignores the stop signal and is killed after the grace period.
+- `PUBLIC_IP` is used on the first start only, so the pod must stay on the same machine.
+- Both containers run as uid 1000. MyTonCtrl then keeps its settings and wallets in `.local/share/mytoncore` on the volume.
+- Changing either image recreates the pod and restarts the node. To update MyTonCtrl alone, run it in a separate pod: set `NODE_HOST` to the service of the node, open TCP ports 30002 and 30003 in that service, and mount a secret with the four files [listed above](#run-the-node-and-mytonctrl-on-different-hosts) at `/var/ton-work/db`.
+
 ## Attach to an existing node
 
 The `mytonctrl` container can also manage a node that already runs on the host without Docker, for example one set up by a regular MyTonCtrl installation. Use this `compose.yaml` instead:

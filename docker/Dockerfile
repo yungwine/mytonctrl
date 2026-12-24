@@ -3,7 +3,8 @@ FROM ${TON_IMAGE}
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3-venv iproute2 iputils-ping \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --uid 1000 --home-dir /var/ton-work --no-create-home validator
 
 COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/uv
 
