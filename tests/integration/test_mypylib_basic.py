@@ -1,4 +1,6 @@
 import json
+import os
+import stat
 import sys
 from pathlib import Path
 
@@ -11,14 +13,11 @@ from mypylib.logger import setup_logging, DEBUG, INFO
 @pytest.fixture
 def local(tmp_path: Path, monkeypatch) -> MyPyClass:
     home_dir = tmp_path / "home"
-    temp_dir = tmp_path / "tmp"
     home_dir.mkdir()
-    temp_dir.mkdir()
 
     monkeypatch.setenv("HOME", str(home_dir))
     monkeypatch.delenv("XDG_DATA_HOME", raising=False)
     monkeypatch.setattr(MyPyClass, "check_root_permission", lambda self: False)
-    monkeypatch.setattr(MyPyClass, "get_my_temp_dir", lambda self: str(temp_dir) + '/')
 
     file_path = tmp_path / "tests_runner.py"
     file_path.write_text("# integration test runner\n")
@@ -33,7 +32,8 @@ def test_mypyclass_initializes_runtime_paths_and_defaults(local, tmp_path):
     assert local.my_full_name == "tests_runner.py"
     assert local.my_path == str(tmp_path / "tests_runner.py")
     assert local.my_work_dir == str(expected_work_dir) + '/'
-    assert local.my_temp_dir == str(tmp_path / "tmp") + '/'
+    assert local.my_temp_dir == str(expected_work_dir / "tmp") + '/'
+    assert os.path.isdir(local.my_temp_dir)
     assert local.db_path == str(expected_work_dir / "tests_runner.db")
     assert local.log_file_name == str(expected_work_dir / "tests_runner.log")
     assert local.pid_file_path == str(expected_work_dir / "tests_runner.pid")
@@ -46,6 +46,20 @@ def test_mypyclass_initializes_runtime_paths_and_defaults(local, tmp_path):
     assert local.db.config.isLocaldbSaving is False
     assert local.db.config.isWritingLogFile is True
     assert local.db.config.logFileSizeLines == 16384
+
+
+def _mode(path) -> int:
+    return stat.S_IMODE(os.stat(path).st_mode)
+
+
+def test_work_dir_is_private(local):
+    assert _mode(local.my_work_dir) == 0o700
+
+
+def test_open_work_dir_of_an_old_install_is_closed(local):
+    os.chmod(local.my_work_dir, 0o755)
+    restarted = MyPyClass(local.file)
+    assert _mode(restarted.my_work_dir) == 0o700
 
 
 def test_mypyclass_save_db_syncs_local_and_disk_changes(local):

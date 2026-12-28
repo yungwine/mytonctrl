@@ -87,6 +87,7 @@ class MyPyClass:
 		self.translate_dict: dict | None = None
 
 		os.makedirs(self.my_work_dir, exist_ok=True)
+		os.chmod(self.my_work_dir, 0o700)
 		os.makedirs(self.my_temp_dir, exist_ok=True)
 
 		self.logger: logging.Logger = get_logger(self.my_name)
@@ -186,8 +187,7 @@ class MyPyClass:
 		return my_work_dir
 
 	def get_my_temp_dir(self):
-		my_temp_dir = os.path.join("/tmp", self.my_name, "")
-		return my_temp_dir
+		return os.path.join(self.my_work_dir, "tmp", "")
 
 	def get_lang(self):
 		lang = os.getenv("LANG", "en")

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import datetime
 import os
+import shutil
+import stat
 import time
 import json
 import subprocess
@@ -18,6 +20,8 @@ from modules.custom_overlays import CustomOverlayModule
 from modules.alert_bot import AlertBotModule
 from modules.prometheus import PrometheusModule
 from modules.validator import ValidatorModule
+
+OLD_TEMP_DIR = "/tmp/mytoncore"
 
 
 class BackgroundRunner:
@@ -231,8 +235,23 @@ class BackgroundRunner:
         self._ton.restore_db_file(mconfig, backup_path)  # get mytoncore db from backup
         self._ton.apply_db_settings()
 
+    def _move_old_temp_dir(self) -> None:
+        if not os.path.lexists(OLD_TEMP_DIR):
+            return
+        old_stat = os.lstat(OLD_TEMP_DIR)
+        if not stat.S_ISDIR(old_stat.st_mode) or old_stat.st_uid != os.geteuid():
+            return
+        os.chmod(OLD_TEMP_DIR, 0o700)
+        for name in os.listdir(OLD_TEMP_DIR):
+            self._local.try_function(
+                shutil.move,
+                args=[os.path.join(OLD_TEMP_DIR, name), self._ton.tempDir],
+            )
+        os.rmdir(OLD_TEMP_DIR)
+
     def run(self):
         self._local.add_log("start background tasks running", "info")
+        self._local.try_function(self._move_old_temp_dir)
 
         self._local.start_cycle(self._stats_collector.save_statistics, sec=10)
         self._local.start_cycle(self._telemetry, sec=60)

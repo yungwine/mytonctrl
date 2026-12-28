@@ -69,7 +69,7 @@ SETTINGS = {
     'debug': Setting(None, False, 'Debug mtc console mode. Prints Traceback on errors'),
     'subscribe_tg_channel': Setting('validator', False, 'Disables warning about subscribing to the `TON STATUS` channel'),
     'auto_backup': Setting('validator', None, 'Make validator backup every election'),
-    'auto_backup_path': Setting('validator', '/tmp/mytoncore/auto_backups/', 'Path to store auto-backups'),
+    'auto_backup_path': Setting('validator', '<mytoncore dir>/tmp/auto_backups/', 'Path to store auto-backups'),
     'prometheus_url': Setting('prometheus', None, 'Prometheus pushgateway url'),
     'onlyNode': Setting(None, None, 'MyTonCtrl will work only for collecting validator telemetry (if `sendTelemetry` is True), without participating in Elections and etc.'),
     'importGc': Setting(None, None, 'Delete imported archive blocks files. Restart mytoncore to apply this setting'),

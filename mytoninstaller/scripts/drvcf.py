@@ -128,7 +128,7 @@ def dangerous_recovery_validator_config_file(keyring_dir: str, mconfig_path: str
 
 	# Get dumps from tmp
 	dumps = list()
-	dumpsDir = "/tmp/mytoncore/"
+	dumpsDir = os.path.join(os.path.dirname(mconfig_path), "tmp", "")
 	dumpsList = os.listdir(dumpsDir)
 	os.chdir(dumpsDir)
 	sorted(dumpsList, key=os.path.getmtime)
