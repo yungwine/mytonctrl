@@ -32,8 +32,9 @@ systemctl stop mytoncore
 echo -e "${COLOR}[1/4]${ENDC} Stopped validator and mytoncore"
 
 
-tmp_dir="/tmp/mytoncore/backup"
-rm -rf $tmp_dir
+tmp_root=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp_root"' EXIT
+tmp_dir="$tmp_root/backup"
 mkdir $tmp_dir
 tar -xvzf $name -C $tmp_dir
 
@@ -48,6 +49,7 @@ fi
 rm -rf ${ton_dir}/db/keyring
 
 chown -R $user:$user ${tmp_dir}/mytoncore
+chmod 700 ${tmp_dir}/mytoncore
 chown -R $user:$user ${tmp_dir}/keys
 chown validator:validator ${tmp_dir}/keys
 chown -R validator:validator ${tmp_dir}/db

@@ -27,11 +27,9 @@ fi
 COLOR='\033[92m'
 ENDC='\033[0m'
 
-tmp_dir="/tmp/mytoncore/backupv2"
+tmp_dir=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmp_dir"' EXIT
-rm -rf $tmp_dir
-mkdir $tmp_dir
-mkdir $tmp_dir/db
+mkdir $tmp_dir/db $tmp_dir/mytoncore
 
 cp $db_dir/config.json ${tmp_dir}/db
 cp -r $db_dir/keyring ${tmp_dir}/db || exit 3  # make sure keyring is copied
@@ -41,15 +39,14 @@ else
 	echo '{}' > ${tmp_dir}/db/collators-list.json
 fi
 cp -r $keys_dir ${tmp_dir}
-cp -r $mtc_dir $tmp_dir
-rm -rf "$tmp_dir/mytoncore/venv"
+tar -C $mtc_dir --exclude=./venv --exclude=./tmp -cf - . | tar -C $tmp_dir/mytoncore -xf -
 
 python3 -c "import json;f=open('${tmp_dir}/db/config.json');json.load(f);f.close()" || exit 1  # Check if config.json is copied correctly
 python3 -c "import json;f=open('${tmp_dir}/mytoncore/mytoncore.db');json.load(f);f.close()" || exit 2  # Check if mytoncore.db is copied correctly
 
 echo -e "${COLOR}[1/2]${ENDC} Copied files to ${tmp_dir}"
 
-tar -zcf $dest -C $tmp_dir .
+(umask 077; tar -zcf $dest -C $tmp_dir .)
 
 chown $user:$user $dest
 

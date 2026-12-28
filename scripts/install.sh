@@ -246,10 +246,12 @@ file3=${BIN_DIR}/ton/validator-engine-console/validator-engine-console
 
 if  [ ! -f "${file1}" ] || [ ! -f "${file2}" ] || [ ! -f "${file3}" ]; then
     echo "TON does not exists, building"
-    wget https://raw.githubusercontent.com/${author}/${repo}/${branch}/scripts/install_clang.sh -O /tmp/install_clang.sh
-    bash /tmp/install_clang.sh
-    wget https://raw.githubusercontent.com/${author}/${repo}/${branch}/scripts/ton_installer.sh -O /tmp/ton_installer.sh
-    bash /tmp/ton_installer.sh -c ${config} -g ${ton_node_git_url} -v ${ton_node_version} -s "${SOURCES_DIR}" -b "${BIN_DIR}"
+    scripts_dir="$(mktemp -d)"
+    trap 'rm -rf "${scripts_dir}"' EXIT
+    wget https://raw.githubusercontent.com/${author}/${repo}/${branch}/scripts/install_clang.sh -O "${scripts_dir}/install_clang.sh"
+    bash "${scripts_dir}/install_clang.sh"
+    wget https://raw.githubusercontent.com/${author}/${repo}/${branch}/scripts/ton_installer.sh -O "${scripts_dir}/ton_installer.sh"
+    bash "${scripts_dir}/ton_installer.sh" -c ${config} -g ${ton_node_git_url} -v ${ton_node_version} -s "${SOURCES_DIR}" -b "${BIN_DIR}"
 fi
 
 # Cloning mytonctrl

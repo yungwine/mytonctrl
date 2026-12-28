@@ -12,9 +12,6 @@ author="ton-blockchain"
 repo="ton"
 branch="master"
 
-tmp_src_dir="/tmp/ton_src/"
-tmp_bin_dir="/tmp/ton_bin/"
-
 # Get arguments
 while getopts a:r:b:g:B:S: flag
 do
@@ -52,7 +49,11 @@ apt-get install -y libsecp256k1-dev libsodium-dev ninja-build fio rocksdb-tools 
 # bugfix if the files are in the wrong place
 wget "https://ton-blockchain.github.io/global.config.json" -O global.config.json
 
-rm -rf ${tmp_src_dir}/${repo}
+tmp_dir=$(mktemp -d)
+trap 'rm -rf "${tmp_dir}"' EXIT
+tmp_src_dir="${tmp_dir}/src"
+tmp_bin_dir="${tmp_dir}/bin"
+
 mkdir -p ${tmp_src_dir}/${repo}
 cd ${tmp_src_dir}/${repo}
 echo "${remote_url} -> ${branch}"
@@ -75,7 +76,6 @@ export CXX=/usr/bin/clang++
 export CCACHE_DISABLE=1
 
 # Update binary
-rm -rf ${tmp_bin_dir}/${repo}
 mkdir -p ${tmp_bin_dir}/${repo}
 cd ${tmp_bin_dir}/${repo}
 cpuNumber=$(cat /proc/cpuinfo | grep "processor" | wc -l)

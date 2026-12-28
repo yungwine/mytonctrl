@@ -43,7 +43,7 @@ done
 
 rm -rf ${tmp_dir}/db/old_keyring
 
-tar -zcf $dest -C $tmp_dir .
+(umask 077; tar -zcf $dest -C $tmp_dir .)
 chown $user:$user $dest
 
 echo -e "Node keys backup successfully created in ${dest}!"

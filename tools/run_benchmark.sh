@@ -20,8 +20,10 @@ shift $((OPTIND - 1))
 if ! command -v uv &>/dev/null; then
 	read -rp "uv is not installed. Install it? [y/n] " answer
 	if [ "${answer,,}" = "y" ]; then
-		curl -LsSf https://astral.sh/uv/install.sh -o /tmp/uv_install.sh
-		sh /tmp/uv_install.sh
+		uv_installer=$(mktemp)
+		curl -LsSf https://astral.sh/uv/install.sh -o "$uv_installer"
+		sh "$uv_installer"
+		rm -f "$uv_installer"
 		export PATH="$HOME/.local/bin:$PATH"
 		if ! command -v uv &>/dev/null; then
 			echo "Error: uv installation failed"

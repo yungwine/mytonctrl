@@ -11,7 +11,6 @@ fi
 author="ton-blockchain"
 repo="mytonctrl"
 branch="master"
-tmpdir="/tmp/mytonctrl_src/"
 python_bin="python3"
 
 # Get arguments
@@ -35,9 +34,9 @@ if [ -z "${srcdir}" ]; then
     srcdir="/usr/src/${repo}"
 fi
 
-mkdir -p ${tmpdir}
+tmpdir=$(mktemp -d)
+trap 'rm -rf "${tmpdir}"' EXIT
 cd ${tmpdir}
-rm -rf ${tmpdir}/${repo}
 echo "https://github.com/${author}/${repo}.git -> ${branch}"
 git clone https://github.com/${author}/${repo}.git
 
